@@ -1,0 +1,29 @@
+{
+  "name": "Vue.js 3 & Vite Environment",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:20",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Vue.volar", // Support officiel Vue 3
+        "Vue.vscode-typescript-vue-plugin",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "sdras.vue-vscode-snippets", // Les fameux snippets pour Vue
+        "dsznajder.es7-react-js-snippets", // Snippets JS/React universels
+        "streetsidesoftware.code-spell-checker-french"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.tabSize": 2,
+        "emmet.includeLanguages": {
+          "vue-html": "html",
+          "vue": "html"
+        }
+      }
+    }
+  },
+  "forwardPorts": [5173],
+  "postCreateCommand": "npm install",
+  "remoteUser": "node"
+}
