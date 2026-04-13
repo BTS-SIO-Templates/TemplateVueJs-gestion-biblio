@@ -78,3 +78,4 @@ Pour coder plus vite, saisissez le raccourci dans un fichier `.vue` et appuyez s
 ### 4. Routage
 
 - `vrouter` : Importe et initialise `useRouter` ou `useRoute` pour la navigation.
+
