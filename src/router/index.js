@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
 import AuthorList from "../components/AuthorList.vue";
-import AuthorAdd from "../components/AuthorAdd.vue";
-import AuthorEdit from "../components/AuthorEdit.vue";
 import AuthorForm from "../components/AuthorForm.vue";
 import Login from "../components/Login.vue";
 

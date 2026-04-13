@@ -1,84 +1,73 @@
 <script setup>
-import { ref, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { ref, onMounted, watch } from "vue";
 
-const router = useRouter();
-// URL de votre API Symfony
-const API_URL = `${import.meta.env.VITE_API_BASE_URL}/auteurs`;
-
-// 1. Déclaration des états réactifs (équivalent du useState)
 const authors = ref([]);
-const loading = ref(true);
-const error = ref(null);
+const nationalities = ref([]);
+const searchNom = ref("");
+const selectedNationalite = ref("");
+const loading = ref(false);
 
-// 2. Logique d'appel API au montage (équivalent du useEffect)
-onMounted(async () => {
-  const token = localStorage.getItem("authToken"); // on récupére le token du localStorage
+// 1. La fonction "moteur" qui sera appelée par tout le monde
+const fetchAuthors = async () => {
+  loading.value = true;
+  const token = localStorage.getItem("authToken");
 
-  if (!token) {
-    // si pas de token, redirection vers la page de login
-    router.push("/login");
-    return;
+  // 1. On définit l'URL de base
+  const baseUrl = `${import.meta.env.VITE_API_BASE_URL}/auteurs`;
+
+  // 2. On prépare les paramètres
+  const params = new URLSearchParams();
+
+  // On n'ajoute le paramètre que s'il y a une valeur saisie
+  if (searchNom.value.trim() !== "") {
+    params.append("nom", searchNom.value.trim());
   }
 
+  if (selectedNationalite.value !== "") {
+    params.append("nationalite", selectedNationalite.value);
+  }
+
+  // 3. On assemble l'URL finale
+  // params.toString() générera par exemple "nom=Hugo&nationalite.libelle=Française"
+  const finalUrl = params.toString()
+    ? `${baseUrl}?${params.toString()}`
+    : baseUrl;
+
   try {
-    const response = await fetch(
-      `${import.meta.env.VITE_API_BASE_URL}/auteurs`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`, // Ajout du token
-        },
-      },
-    );
-
-    if (response.status === 401) {
-      localStorage.removeItem("authToken");
-      router.push("/login");
-      return;
-    }
-
-    if (!response.ok) throw new Error("Erreur lors de la récupération");
-
+    const response = await fetch(finalUrl, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    console.log("URL appelée :", finalUrl);
     const data = await response.json();
+    console.log("Données reçues de l'API :", data);
     authors.value = data["hydra:member"] || data;
   } catch (err) {
-    error.value = err.message;
+    console.error("Erreur :", err);
   } finally {
     loading.value = false;
   }
+};
+
+// 2. LE CHARGEMENT INITIAL (onMounted)
+onMounted(async () => {
+  // On charge d'abord les nationalités pour le filtre <select>
+  const resNat = await fetch(
+    `${import.meta.env.VITE_API_BASE_URL}/nationalites`,
+  );
+  const dataNat = await resNat.json();
+  nationalities.value = dataNat["hydra:member"] || dataNat;
+
+  // On lance le premier chargement des auteurs
+  await fetchAuthors();
 });
 
-const deleteAuthor = async (id) => {
-  // 1. Demander confirmation à l'utilisateur
-  if (!confirm("Êtes-vous sûr de vouloir supprimer cet auteur ?")) {
-    return;
-  }
-
-  const token = localStorage.getItem("authToken");
-  const url = `${import.meta.env.VITE_API_BASE_URL}/auteurs/${id}`;
-
-  try {
-    const response = await fetch(url, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) throw new Error("Erreur lors de la suppression.");
-
-    // 2. Mise à jour de l'interface (suppression locale de l'auteur)
-    // Cela évite de recharger toute la page
-    authors.value = authors.value.filter((author) => author.id !== id);
-
-    alert("Auteur supprimé avec succès.");
-  } catch (err) {
-    alert(err.message);
-  }
-};
+// 3. LA SURVEILLANCE (watch)
+// Dès que l'utilisateur tape dans l'input ou change le select
+watch([searchNom, selectedNationalite], () => {
+  fetchAuthors();
+});
 </script>
+
 <template>
   <div class="container mt-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -90,7 +79,35 @@ const deleteAuthor = async (id) => {
         {{ authors.length }} auteurs trouvés
       </span>
     </div>
+    <div class="card bg-light mb-4">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Rechercher par nom</label>
+            <input
+              v-model="searchNom"
+              type="text"
+              class="form-control"
+              placeholder="Saisissez un nom..."
+            />
+          </div>
 
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Filtrer par nationalité</label>
+            <select v-model="selectedNationalite" class="form-select">
+              <option value="">Toutes les nationalités</option>
+              <option
+                v-for="nat in nationalities"
+                :key="nat.id"
+                :value="nat['@id']"
+              >
+                {{ nat.libelle }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
     <div v-if="loading" class="text-center my-5">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Chargement...</span>
